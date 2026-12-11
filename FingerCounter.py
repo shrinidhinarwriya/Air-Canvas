@@ -1,69 +1,40 @@
-import cv2
+"""Standalone webcam finger-counting demo."""
 import time
-import os
+import cv2
 import HandTrackingModule as htm
 
-wCam, hCam = 640, 480
 
-cap = cv2.VideoCapture(0)
-cap.set(3, wCam)
-cap.set(4, hCam)
+def main():
+    cap = cv2.VideoCapture(0)
+    try:
+        if not cap.isOpened():
+            raise RuntimeError('Cannot open webcam (camera index 0).')
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        previous = time.perf_counter()
+        with htm.handDetector(detectionCon=0.75, maxHands=1) as detector:
+            while True:
+                success, img = cap.read()
+                if not success or img is None:
+                    raise RuntimeError('Webcam frame could not be read.')
+                img = cv2.flip(img, 1)
+                detector.findHands(img)
+                lmList = detector.findPosition(img, draw=False)
+                fingers = htm.finger_states(lmList, detector.handedness())
+                if fingers:
+                    cv2.putText(img, f'Fingers: {sum(fingers)}', (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 0, 0), 2)
+                    print('Coordinates of Index Finger:', lmList[8])
+                now = time.perf_counter()
+                fps = 1 / max(now - previous, 1e-9)
+                previous = now
+                cv2.putText(img, f'FPS: {int(fps)}', (10, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 0, 0), 2)
+                cv2.imshow('Image', img)
+                if cv2.waitKey(1) & 0xFF in (ord('q'), 27):
+                    break
+    finally:
+        cap.release()
+        cv2.destroyAllWindows()
 
-folderPath = "FingerImages"
-#myList = os.listdir(folderPath)
-#print(myList)
-#overlayList = []
-#for imPath in myList:
-#    image = cv2.imread(f'{folderPath}/{imPath}')
-#    # print(f'{folderPath}/{imPath}')
-#    overlayList.append(image)
 
-# print(len(overlayList))
-pTime = 0
-detector = htm.handDetector(detectionCon=0.75)
-
-
-tipIds = [4, 8, 12, 16, 20]
-
-while True:
-    success, img = cap.read()
-    img = cv2.resize(img, (1000, 1080))
-    img = detector.findHands(img)
-    lmList = detector.findPosition(img, draw=False)
-    # print(lmList)
-
-    if len(lmList) != 0:
-        fingers = []
-
-        # Thumb
-        if lmList[tipIds[0]][1] > lmList[tipIds[0] - 1][1]:
-            fingers.append(1)
-        else:
-            fingers.append(0)
-
-        # 4 Fingers
-        for id in range(1, 5):
-            if lmList[tipIds[id]][2] < lmList[tipIds[id] - 2][2]:
-                fingers.append(1)
-            else:
-                fingers.append(0)
-        print("Coordinates of Index Finger: ", lmList[8])
-        #print(fingers)
-        totalFingers = fingers.count(1)
-        #print(totalFingers)
-
-        # h, w, c = overlayList[totalFingers - 1].shape
-        #img[0:h, 0:w] = overlayList[totalFingers - 1]
-
-        #cv2.rectangle(img, (20, 225), (170, 425), (0, 255, 0), cv2.FILLED)
-        #cv2.putText(img, str(totalFingers), (45, 375), cv2.FONT_HERSHEY_PLAIN,10, (255, 0, 0), 25)
-
-    cTime = time.time()
-    fps = 1 / (cTime - pTime)
-    pTime = cTime
-
-    cv2.putText(img, f'FPS: {int(fps)}', (400, 70), cv2.FONT_HERSHEY_PLAIN,
-                3, (255, 0, 0), 3)
-
-    cv2.imshow("Image", img)
-    cv2.waitKey(1)
+if __name__ == '__main__':
+    main()

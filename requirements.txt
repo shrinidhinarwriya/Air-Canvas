@@ -1,6 +1,16 @@
-opencv-python
-tensorflow
-scikit-learn
-numpy
-pandas
-mediapipe
+# Compatible legacy Hands + TensorFlow CPU stack for Python 3.12 (64-bit).
+# Do not install opencv-python or opencv-python-headless alongside contrib.
+mediapipe==0.10.21
+tensorflow==2.18.1
+keras==3.8.0
+protobuf==4.25.8
+numpy==1.26.4
+opencv-contrib-python==4.11.0.86
+jax==0.4.38
+jaxlib==0.4.38
+ml-dtypes==0.4.1
+scipy==1.15.3
+h5py==3.12.1
+pandas==2.2.3
+scikit-learn==1.6.1
+matplotlib==3.9.4
